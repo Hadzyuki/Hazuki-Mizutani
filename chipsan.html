@@ -1,164 +1,39 @@
-const cols = 10;
-const rows = 10;
-const cellSize = 40;
-
-let maze = [
-  [0,1,0,0,0,1,0,0,0,0],
-  [0,1,0,1,0,1,0,1,1,0],
-  [0,0,0,1,0,0,0,0,1,0],
-  [1,1,0,1,1,1,1,0,1,0],
-  [0,0,0,0,0,0,1,0,0,0],
-  [0,1,1,1,1,0,1,1,1,0],
-  [0,1,0,0,0,0,0,0,1,0],
-  [0,1,0,1,1,1,1,0,1,0],
-  [0,0,0,0,0,0,0,0,1,0],
-  [1,1,1,1,1,1,1,0,0,0]
-];
-
-let playerX = 0;
-let playerY = 0;
-let goalX = cols -1;
-let goalY = rows -1;
-let gameClear = false;
-let gameOver = false;
-
-// 敵の位置
-let enemyX;
-let enemyY;
-
-function setup() {
-  createCanvas(cols * cellSize, rows * cellSize);
-  textAlign(CENTER, CENTER);
-  textSize(32);
-  frameRate(10); // 遅めにして敵の動き見やすく
-  
-  // 敵の初期位置を決める（壁じゃない場所でプレイヤーと違う位置）
-  do {
-    enemyX = floor(random(cols));
-    enemyY = floor(random(rows));
-  } while(maze[enemyY][enemyX] === 1 || (enemyX === playerX && enemyY === playerY) || (enemyX === goalX && enemyY === goalY));
-}
-
-function draw() {
-  background(220);
-
-  // 迷路描画
-  for(let y=0; y<rows; y++){
-    for(let x=0; x<cols; x++){
-      if(maze[y][x] == 1){
-        fill(0);
-      } else {
-        fill(255);
-      }
-      stroke(150);
-      rect(x*cellSize, y*cellSize, cellSize, cellSize);
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>迷路ゲーム</title>
+  <style>
+    body {
+      background: #222;
+      color: #fff;
+      font-family: sans-serif;
+      text-align: center;
     }
-  }
+    #maze {
+      display: grid;
+      grid-template-columns: repeat(10, 40px);
+      grid-template-rows: repeat(10, 40px);
+      gap: 2px;
+      margin: 40px auto;
+      width: fit-content;
+    }
+    .cell {
+      width: 40px;
+      height: 40px;
+      background: #ccc;
+    }
+    .wall { background: #444; }
+    .player { background: #3498db; }
+    .goal { background: #e74c3c; }
+  </style>
+</head>
+<body>
+  <h1>迷路から脱出しよう！</h1>
+  <p>矢印キーまたはWASDで操作</p>
+  <div id="maze"></div>
+  <p id="message"></p>
+  <script src="game.js"></script>
+</body>
+</html>
 
-  // ゴール描画
-  fill(0,255,0);
-  rect(goalX*cellSize, goalY*cellSize, cellSize, cellSize);
-
-  // プレイヤー描画
-  fill(255,0,0);
-  rect(playerX*cellSize, playerY*cellSize, cellSize, cellSize);
-
-  // 敵描画
-  fill(0,0,255);
-  rect(enemyX*cellSize, enemyY*cellSize, cellSize, cellSize);
-
-  if(gameClear){
-    fill(0, 0, 255);
-    text("ゴール！", width/2, height/2);
-    noLoop();
-    return;
-  }
-  
-  if(gameOver){
-    fill(255, 0, 0);
-    text("ゲームオーバー", width/2, height/2);
-    noLoop();
-    return;
-  }
-
-  enemyMove();
-  
-  // 敵に当たったか判定
-  if(playerX === enemyX && playerY === enemyY){
-    gameOver = true;
-  }
-}
-
-function keyPressed() {
-  if(gameClear || gameOver) return;
-
-  let nx = playerX;
-  let ny = playerY;
-
-  if(keyCode === LEFT_ARROW) nx--;
-  else if(keyCode === RIGHT_ARROW) nx++;
-  else if(keyCode === UP_ARROW) ny--;
-  else if(keyCode === DOWN_ARROW) ny++;
-
-  movePlayer(nx, ny);
-}
-
-// スマホのタップで移動（画面4分割で方向判定）
-function touchStarted() {
-  if(gameClear || gameOver) return;
-
-  let halfW = width / 2;
-  let halfH = height / 2;
-
-  let nx = playerX;
-  let ny = playerY;
-
-  if(mouseX < halfW && mouseY < halfH){
-    ny--; // 上
-  } else if(mouseX < halfW && mouseY > halfH){
-    nx--; // 左
-  } else if(mouseX > halfW && mouseY < halfH){
-    nx++; // 右
-  } else if(mouseX > halfW && mouseY > halfH){
-    ny++; // 下
-  }
-
-  movePlayer(nx, ny);
-  return false; // ブラウザのスクロール防止
-}
-
-// 移動処理と壁判定
-function movePlayer(nx, ny){
-  if(nx < 0 || nx >= cols || ny < 0 || ny >= rows) return;
-  if(maze[ny][nx] == 1) return;
-
-  playerX = nx;
-  playerY = ny;
-
-  if(playerX === goalX && playerY === goalY){
-    gameClear = true;
-  }
-}
-
-// 敵のランダム移動処理
-function enemyMove(){
-  // 4方向候補を作る
-  let directions = [
-    {x: enemyX, y: enemyY -1},
-    {x: enemyX +1, y: enemyY},
-    {x: enemyX, y: enemyY +1},
-    {x: enemyX -1, y: enemyY}
-  ];
-
-  // 通れる場所だけ抽出
-  let validMoves = directions.filter(d => {
-    return d.x >=0 && d.x < cols && d.y >= 0 && d.y < rows && maze[d.y][d.x] === 0 && !(d.x === playerX && d.y === playerY);
-  });
-
-  if(validMoves.length > 0){
-    // ランダムに移動先を選ぶ
-    let move = random(validMoves);
-    enemyX = move.x;
-    enemyY = move.y;
-  }
-}
